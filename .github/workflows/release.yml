@@ -23,10 +23,18 @@ jobs:
           cmake -S . -B build -DAEGIS_NATIVE=ON
           cmake --build build --config Release --parallel
           ctest --test-dir build -C Release --output-on-failure
-      - name: Build the fast engine with GCC
+      - name: Build the engine again with GCC and a profile
         run: |
-          AEGIS_ARCH=x86-64-v3 tools/build_optimized.sh out
-          python tools/check_uci.py out/aegis.exe
+          mkdir out
+          cp networks/aegis.nnue out/
+          cd out
+          files="$(ls ../src/*.cpp | grep -v -e gui.cpp -e piece_art.cpp)"
+          flags="-std=c++20 -O3 -march=x86-64-v3 -flto=auto -static"
+          g++ $flags -fprofile-generate -fprofile-update=single $files -o aegis.exe
+          ./aegis.exe bench 11
+          g++ $flags -fprofile-use -fprofile-correction $files -o aegis.exe
+          ./aegis.exe selftest
+          python ../tests/uci.py aegis.exe
       - name: Publish the zip
         env:
           GH_TOKEN: ${{ github.token }}

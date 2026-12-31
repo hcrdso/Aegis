@@ -2,18 +2,20 @@
 
 Aegis is a chess engine written in C++20. It evaluates positions with its own NNUE network, speaks UCI, and comes with a small Windows board so you can play against it without installing a chess program.
 
-![The Aegis board after 1. e4 e5 2. Nf3 Nc6](docs/board.png)
+![The Aegis board after 1. e4 e5 2. Nf3 Nc6](assets/board.png)
 
 ## How strong is it?
 
-Our yardstick is Stockfish 19, and Stockfish 19 is still ahead. Version 0.6 draws most of the games and loses a few more than it wins:
+Our yardstick is Stockfish 19, and Stockfish 19 is still ahead. Most games between the two end in a draw:
 
-| Time per move | Games | Wins | Draws | Losses | Elo difference |
-|---|---:|---:|---:|---:|---:|
-| 40 ms | 200 | 36 | 118 | 46 | −17 ± 29 |
-| 100 ms | 120 | 16 | 86 | 18 | −6 ± 33 |
+| Version | Time | Games | Wins | Draws | Losses | Elo difference |
+|---|---|---:|---:|---:|---:|---:|
+| 0.6 | 100 ms per move | 400 | 44 | 271 | 85 | −36 ± 17 |
+| 0.5 | 200 ms per move | 400 | 45 | 286 | 69 | −21 ± 15 |
+| 0.5 | 1 s per move | 100 | 7 | 75 | 18 | −38 ± 26 |
+| 0.5 | 40 moves in 10 s | 100 | 6 | 73 | 21 | −53 ± 28 |
 
-Both margins include zero, so these two matches are too short to measure the gap. The longer ones from 0.5 put it at −21 ± 15 with 200 ms per move, −38 ± 26 with one second and −53 ± 28 at 40 moves in 10 seconds. [docs/matches.md](docs/matches.md) has the conditions, and every game is in [benchmarks](benchmarks).
+Against 0.5 itself, 0.6 scored +2 ± 20 in 300 games, so for now they play equally well. Both engines had one thread and 32 MB of hash on a Ryzen 7 5700X, and each opening was played twice with colors reversed. The margins are 95% intervals.
 
 ## Playing
 
@@ -33,7 +35,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
-`tools/build_optimized.sh <folder>` makes the version used in the matches. It compiles with GCC, runs the benchmark, and compiles again with what the profiler saw.
+The engine in Releases is compiled with GCC and a profile of its own benchmark, which makes it faster than this build. The commands are in [release.yml](.github/workflows/release.yml).
 
 ## UCI options
 
@@ -48,14 +50,16 @@ ctest --test-dir build -C Release
 
 `Use NNUE` and `NNUE Mix` switch to the handwritten evaluation or blend it in. They exist for testing. The console also takes `d`, `eval`, `perft <depth>`, `bench` and `selftest`.
 
-## Where things are
+## The network
 
-`src/board.cpp` has the rules and move generation, `src/search.cpp` the search, `src/nnue.cpp` the network and `src/gui.cpp` the board. `tools` has the trainer, the program that plays the matches and the script that replays every game to check the result.
+Each side sees where every piece stands relative to its king, which pieces attack or defend each other, and which pawns stand next to each other. That feeds 1,024 units per side, followed by layers of 32, 32 and 1.
+
+It was trained from scratch on 1.8 billion positions from Stockfish 19 playing itself, with Stockfish's evaluation and some of its intermediate values as the target, on a single RTX 3060. The layout of the inputs and layers follows Stockfish too.
 
 ## Credits
 
-Aegis would not be where it is without [Stockfish](https://github.com/official-stockfish/Stockfish). The search follows Stockfish 19 closely, down to many of its constants, the legal move filter is adapted from its `movegen.cpp`, and the network learned from its evaluation. The weights were trained from scratch and contain none of Stockfish's. [docs/training.md](docs/training.md) explains how.
+Aegis would not be where it is without [Stockfish](https://github.com/official-stockfish/Stockfish). The search follows Stockfish 19 closely, down to many of its constants, the legal move filter is adapted from its `movegen.cpp`, and the network learned from its evaluation. The weights contain none of Stockfish's.
 
-Training games started partly from positions in the [Lichess Elite Database](https://database.nikonoel.fr/). The pieces are cburnett by Colin M.L. Burnett (GPLv2 or later).
+The training games started partly from positions in the [Lichess Elite Database](https://database.nikonoel.fr/). The pieces are cburnett by Colin M.L. Burnett (GPLv2 or later).
 
 Aegis is made by wiq1v, hcrdso and gagbp. It is free software under the [GPLv3](LICENSE).

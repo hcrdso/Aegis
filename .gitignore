@@ -1,5 +1,4 @@
 build/
-archive/
 __pycache__/
 *.exe
 *.dll

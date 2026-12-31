@@ -1,2 +1,2 @@
 "cburnett" chess pieces by Colin M.L. Burnett, taken from lichess-org/lila. GPLv2 or later.
-The PNG files are rendered from the SVG files with tools/render_piece_assets.py.
+The PNG files are 256 pixel renders of the SVG files.

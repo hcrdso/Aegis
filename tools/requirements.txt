@@ -1,3 +1,0 @@
-numpy
-python-chess
-resvg-py
