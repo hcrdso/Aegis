@@ -25,7 +25,7 @@ The release needs a processor with AVX2, so any Ryzen works and so do most Intel
 
 ## Building
 
-You need CMake 3.20 and a C++20 compiler. The network is 116 MB, more than GitHub accepts in a repository, so download `aegis.nnue` from Releases and put it in `networks` first.
+You need CMake 3.20, a C++20 compiler and [Git LFS](https://git-lfs.com), because the network in `networks/aegis.nnue` has 116 MB. If that file is only a few lines of text after cloning, run `git lfs pull`.
 
 ```
 cmake -S . -B build -DAEGIS_NATIVE=ON

@@ -3,3 +3,4 @@
 *.wav binary
 *.pgn -diff
 *.epd -diff
+networks/*.nnue filter=lfs diff=lfs merge=lfs -text

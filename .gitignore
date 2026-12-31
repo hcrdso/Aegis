@@ -1,6 +1,5 @@
 build/
 archive/
-networks/*.nnue
 __pycache__/
 *.exe
 *.dll

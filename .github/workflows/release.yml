@@ -1,0 +1,43 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Build and test with Visual Studio
+        run: |
+          cmake -S . -B build -DAEGIS_NATIVE=ON
+          cmake --build build --config Release --parallel
+          ctest --test-dir build -C Release --output-on-failure
+      - name: Build the fast engine with GCC
+        run: |
+          AEGIS_ARCH=x86-64-v3 tools/build_optimized.sh out
+          python tools/check_uci.py out/aegis.exe
+      - name: Publish the zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          name="Aegis-${tag#v}-windows"
+          mkdir "$name"
+          cp out/aegis.exe out/aegis.nnue build/Release/aegis-board.exe README.md LICENSE "$name/"
+          cp assets/pieces/SOURCE.txt "$name/PIECES.txt"
+          7z a "$name.zip" "$name"
+          git fetch --force origin "refs/tags/$tag:refs/tags/$tag"
+          kind=--latest
+          if [[ "$tag" == *-* ]]; then kind=--prerelease; fi
+          gh release create "$tag" "$name.zip" --title "Aegis ${tag#v}" --notes-from-tag "$kind"
