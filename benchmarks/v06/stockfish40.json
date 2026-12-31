@@ -1,0 +1,20 @@
+{
+  "candidate": "Aegis06",
+  "opponent": "SF19",
+  "wins": 39,
+  "draws": 105,
+  "losses": 56,
+  "score": 0.4575,
+  "elo": -29.6035,
+  "elo_margin_95": 29.1938,
+  "pentanomial": [4, 32, 43, 19, 2],
+  "movetime_ms": 40,
+  "moves_per_period": 0,
+  "base_ms": 0,
+  "increment_ms": 0,
+  "nodes_per_move": 0,
+  "time_losses": [0, 0],
+  "average_depth": [13.6653, 15.3454],
+  "average_ms": [40.6262, 40.9378],
+  "seconds": 135.608
+}

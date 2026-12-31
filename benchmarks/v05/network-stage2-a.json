@@ -1,0 +1,19 @@
+{
+  "candidate": "g2",
+  "opponent": "g1",
+  "wins": 61,
+  "draws": 198,
+  "losses": 41,
+  "score": 0.533333,
+  "elo": 23.1968,
+  "elo_margin_95": 20.3317,
+  "pentanomial": [1, 25, 80, 41, 3],
+  "movetime_ms": 0,
+  "base_ms": 0,
+  "increment_ms": 0,
+  "nodes_per_move": 30000,
+  "time_losses": [0, 0],
+  "average_depth": [14.5234, 14.5053],
+  "average_ms": [106.562, 106.868],
+  "seconds": 983.078
+}

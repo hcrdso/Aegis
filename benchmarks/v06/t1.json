@@ -1,0 +1,168 @@
+{
+  "training_positions": 1834221568,
+  "chunks_loaded": 216,
+  "validation_positions": 300000,
+  "files": [
+    "a-tree.bin",
+    "b-tree.bin",
+    "c-tree.bin",
+    "d-tree.bin",
+    "e-tree.bin"
+  ],
+  "samples_seen": 26214400,
+  "teacher": "Stockfish 19",
+  "architecture": {
+    "king_buckets": 32,
+    "hidden": 1024,
+    "l2": 32,
+    "l3": 32,
+    "output_buckets": 8,
+    "attack_links": 61296
+  },
+  "intermediate_targets": {
+    "weight": 0.0,
+    "spread": 8.0
+  },
+  "outcome_weight": 0.25,
+  "sparsity": 0.0,
+  "learning_rate": 0.00045,
+  "seed": 20261229,
+  "active_neurons": null,
+  "active_groups": null,
+  "history": [
+    {
+      "step": 0,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.020221641373094117,
+          "mae_internal": 32.57786807919265
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09379369424475253,
+          "mae_internal": 133.5522408104965
+        }
+      }
+    },
+    {
+      "step": 400,
+      "loss": 0.00011419084854424,
+      "learning_rate": 0.00044314948453716755,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.01987999159231974,
+          "mae_internal": 32.27732257602749
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09369761136598805,
+          "mae_internal": 133.97007863675688
+        }
+      }
+    },
+    {
+      "step": 800,
+      "loss": 0.00011197544634342194,
+      "learning_rate": 0.0004027938315411176,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.02000233659406787,
+          "mae_internal": 32.339607953461
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.093675448262812,
+          "mae_internal": 133.51317769603713
+        }
+      }
+    },
+    {
+      "step": 1200,
+      "loss": 0.00011327515356242657,
+      "learning_rate": 0.0003326777226161749,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.01985374799555818,
+          "mae_internal": 32.09969849456038
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09358349987999173,
+          "mae_internal": 133.67594991910204
+        }
+      }
+    },
+    {
+      "step": 1600,
+      "loss": 0.00011196494102478028,
+      "learning_rate": 0.0002446124509676184,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.019825080419395735,
+          "mae_internal": 32.11263996691691
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09351783019408108,
+          "mae_internal": 133.40918957371267
+        }
+      }
+    },
+    {
+      "step": 2000,
+      "loss": 0.00011190004646778106,
+      "learning_rate": 0.0001534329063318015,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.01976327706767065,
+          "mae_internal": 31.88158769006871
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09355721837325655,
+          "mae_internal": 133.4764732278289
+        }
+      }
+    },
+    {
+      "step": 2400,
+      "loss": 0.00011182017624378204,
+      "learning_rate": 7.449858815228727e-05,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.01975443203204798,
+          "mae_internal": 31.701036431161725
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09355014314598062,
+          "mae_internal": 133.31503859507197
+        }
+      }
+    },
+    {
+      "step": 2800,
+      "loss": 0.00011216796934604645,
+      "learning_rate": 2.1106246495098998e-05,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.019709355449450086,
+          "mae_internal": 31.633891179698434
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.0935447125749629,
+          "mae_internal": 133.46133470410444
+        }
+      }
+    },
+    {
+      "step": 3200,
+      "loss": 0.00011247901245951652,
+      "learning_rate": 2.25e-06,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.01969807099823698,
+          "mae_internal": 31.628787457055605
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09353320228891943,
+          "mae_internal": 133.4529095880945
+        }
+      }
+    }
+  ],
+  "seconds": 76.5
+}

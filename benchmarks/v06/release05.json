@@ -1,0 +1,20 @@
+{
+  "candidate": "Aegis06",
+  "opponent": "Aegis05",
+  "wins": 45,
+  "draws": 116,
+  "losses": 39,
+  "score": 0.515,
+  "elo": 10.4262,
+  "elo_margin_95": 28.0893,
+  "pentanomial": [2, 21, 50, 23, 4],
+  "movetime_ms": 40,
+  "moves_per_period": 0,
+  "base_ms": 0,
+  "increment_ms": 0,
+  "nodes_per_move": 0,
+  "time_losses": [0, 0],
+  "average_depth": [13.8743, 13.9502],
+  "average_ms": [40.2824, 40.3499],
+  "seconds": 129.881
+}

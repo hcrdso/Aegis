@@ -1,0 +1,43 @@
+{
+  "version": "0.6.0",
+  "processor": "AMD Ryzen 7 5700X",
+  "gpu": "NVIDIA GeForce RTX 3060 12GB",
+  "optimized_compiler": "GCC 15.2.0 with -O3 -march=native -flto=auto and profile-guided optimization",
+  "release_compiler": "Visual Studio 18 2026 with AEGIS_NATIVE=ON",
+  "sha256": {
+    "build/optimized/aegis.exe": "94bdb671a060d33a650fa2eddc402d1dd0d2003f701787e6a4d996183fb10e2c",
+    "build/Release/aegis.exe": "f7fbc72e2606debf52be680a8ad58e373aff4cf8e74d8131670096a5039f5962",
+    "build/Release/aegis-board.exe": "447b8934fbc1d00b13001cf4de12bf9b3446133506fd7941eea2456587b712bb",
+    "build/Release/aegis-links.dll": "0984ab243de624069ac4682dcb79e3cddeb2f6680a36d34471a0c240b547f358",
+    "build/reference/v05/aegis.exe": "5c042f84ed6411bd2af36a0add55d8e01cc0fdb95a3f44f954957aa5ec081982",
+    "build/reference/v05/aegis.nnue": "cd5c3ca84a05cce7c70e0eae28d024abbabd8361f8a0db6a450edcafd7ca2193",
+    "build/reference/sf19/stockfish/stockfish-windows-x86-64-universal.exe": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "networks/aegis.nnue": "fd9f5b4e6abc1767dd865b35d75cd0dc2747c6d6e85940875942dd7f4ad6bd70",
+    "benchmarks/v05/openings.epd": "aa92c5eaf4a9ba11064f8795fea13d50d6fa141ffd5ce1c890e9c25c8549467b",
+    "arena.exe": "8de565fd358d43a676757d75e5c282c095dae4e2a884ae1cedcdf69ff1aef19f"
+  },
+  "training": {
+    "source": "Aegis 0.5 stage two checkpoint",
+    "initial_checkpoint_sha256": "a4fe908d3eb0fad1a2eb25a5ec16de486bcb31b854acadb6d786322d8ed11620",
+    "selected_checkpoint_sha256": "893ffad7f979db3ff7012fc5b013fd6d098133381b20d1fab2139cba6dab9e02",
+    "trial_1_network_sha256": "590748f3981830fd795988eb4ce5effd199f0b3c427121eaa436aa783a6041e8",
+    "trial_2_network_sha256": "f644fcb782fce16d60c45e468d53e487cddd2159c1390fb8ac5991f37714e36",
+    "selected_trial": 3,
+    "vectors": 256,
+    "max_error_internal_units": 0.99505615234375
+  },
+  "options": {"Threads": 1, "Hash": 32, "Move Overhead": 0},
+  "matches": {
+    "baseline": {"seed": 7913, "jobs": 8, "pairs": 48},
+    "network": {"seed": 7913, "jobs": 8, "pairs": 48, "trial": 1},
+    "head": {"seed": 5543, "jobs": 8, "pairs": 80, "trial": 1},
+    "clock": {"seed": 6155, "jobs": 7, "pairs": 90, "candidate_sha256": "3e5a4157f18627c68d17af4f201e5bc3e4c619edb161f235fb116b15b0780a5a"},
+    "clock2": {"seed": 6155, "jobs": 7, "pairs": 48, "candidate_sha256": "50ffbbf68d9ffe0e04f924c86967faac3b993e8a7d954311e3db7c8867ff04ee"},
+    "stockfish40": {"seed": 7913, "jobs": 8, "pairs": 100, "network": "0.5"},
+    "aegis05": {"seed": 22317, "jobs": 8, "pairs": 100, "network": "0.5"},
+    "refine": {"seed": 5543, "jobs": 8, "pairs": 80, "trial": 3, "opponent_network": "0.5"},
+    "refined40": {"seed": 7913, "jobs": 8, "pairs": 100, "trial": 3},
+    "stockfish100": {"seed": 42091, "jobs": 7, "pairs": 60, "trial": 3},
+    "release05": {"seed": 22317, "jobs": 8, "pairs": 100, "trial": 3}
+  }
+}

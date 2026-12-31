@@ -1,0 +1,198 @@
+{
+  "training_positions": 1834221568,
+  "chunks_loaded": 391,
+  "validation_positions": 300000,
+  "files": [
+    "a-tree.bin",
+    "b-tree.bin",
+    "c-tree.bin",
+    "d-tree.bin",
+    "e-tree.bin"
+  ],
+  "samples_seen": 49152000,
+  "teacher": "Stockfish 19",
+  "architecture": {
+    "king_buckets": 32,
+    "hidden": 1024,
+    "l2": 32,
+    "l3": 32,
+    "output_buckets": 8,
+    "attack_links": 61296
+  },
+  "intermediate_targets": {
+    "weight": 0.0,
+    "spread": 8.0
+  },
+  "outcome_weight": 0.25,
+  "sparsity": 0.0,
+  "learning_rate": 0.00021,
+  "seed": 20261229,
+  "active_neurons": null,
+  "active_groups": null,
+  "history": [
+    {
+      "step": 0,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.020221641373094117,
+          "mae_internal": 32.57786807919265
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09379369424475253,
+          "mae_internal": 133.5522408104965
+        }
+      }
+    },
+    {
+      "step": 600,
+      "loss": 0.00011054979016383489,
+      "learning_rate": 0.00020857509717299943,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.020208111758508524,
+          "mae_internal": 32.60240528375111
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09365902704146657,
+          "mae_internal": 133.58281613408838
+        }
+      }
+    },
+    {
+      "step": 1200,
+      "loss": 0.00011012318233648936,
+      "learning_rate": 0.00019740802015729794,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.02049863164878462,
+          "mae_internal": 33.12885833518896
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09373499425535238,
+          "mae_internal": 134.02101486219257
+        }
+      }
+    },
+    {
+      "step": 1800,
+      "loss": 0.00010976543029149374,
+      "learning_rate": 0.00017628399219559934,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.020464800854088406,
+          "mae_internal": 33.09974819872121
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09361685858293634,
+          "mae_internal": 133.42680524657027
+        }
+      }
+    },
+    {
+      "step": 2400,
+      "loss": 0.00011004367222388585,
+      "learning_rate": 0.000147492129490619,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.02049526482261709,
+          "mae_internal": 33.06425579948149
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09367756818365008,
+          "mae_internal": 134.00178017662722
+        }
+      }
+    },
+    {
+      "step": 3000,
+      "loss": 0.00011120898028214773,
+      "learning_rate": 0.00011415247711822194,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.020263726684005945,
+          "mae_internal": 32.8337667204797
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09363293132793009,
+          "mae_internal": 133.72532892888844
+        }
+      }
+    },
+    {
+      "step": 3600,
+      "loss": 0.00010953020304441452,
+      "learning_rate": 7.987790373096502e-05,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.020336747872298274,
+          "mae_internal": 32.90699864407049
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09382379555434382,
+          "mae_internal": 133.7634684231076
+        }
+      }
+    },
+    {
+      "step": 4200,
+      "loss": 0.00010771201302607854,
+      "learning_rate": 4.838259118015947e-05,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.020009747742396205,
+          "mae_internal": 32.261342688319125
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09370763487758395,
+          "mae_internal": 133.94924249446635
+        }
+      }
+    },
+    {
+      "step": 4800,
+      "loss": 0.00010793289790550868,
+      "learning_rate": 2.3079545280811796e-05,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.019913551516566298,
+          "mae_internal": 32.02763978798193
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09371170882787068,
+          "mae_internal": 133.82710798193278
+        }
+      }
+    },
+    {
+      "step": 5400,
+      "loss": 0.00010734611501296362,
+      "learning_rate": 6.710743673326196e-06,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.019721536259146556,
+          "mae_internal": 31.619752831149
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09359581844738023,
+          "mae_internal": 133.69119149644385
+        }
+      }
+    },
+    {
+      "step": 6000,
+      "loss": 0.00010912419607241948,
+      "learning_rate": 1.0500000000000001e-06,
+      "validation": {
+        "t-tree.bin": {
+          "wdl_rmse": 0.019734607166606945,
+          "mae_internal": 31.535116685487974
+        },
+        "t-search.bin": {
+          "wdl_rmse": 0.09349901557172935,
+          "mae_internal": 133.437392557387
+        }
+      }
+    }
+  ],
+  "seconds": 152.5
+}

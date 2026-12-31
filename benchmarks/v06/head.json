@@ -1,0 +1,20 @@
+{
+  "candidate": "AegisHead",
+  "opponent": "Aegis05",
+  "wins": 35,
+  "draws": 99,
+  "losses": 26,
+  "score": 0.528125,
+  "elo": 19.5639,
+  "elo_margin_95": 27.0541,
+  "pentanomial": [0, 15, 42, 22, 1],
+  "movetime_ms": 0,
+  "moves_per_period": 0,
+  "base_ms": 0,
+  "increment_ms": 0,
+  "nodes_per_move": 19000,
+  "time_losses": [0, 0],
+  "average_depth": [13.4224, 13.4162],
+  "average_ms": [41.6247, 41.7379],
+  "seconds": 108.299
+}

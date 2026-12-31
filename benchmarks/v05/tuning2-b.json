@@ -1,0 +1,19 @@
+{
+  "candidate": "ajustado",
+  "opponent": "sem-ajuste",
+  "wins": 168,
+  "draws": 671,
+  "losses": 161,
+  "score": 0.5035,
+  "elo": 2.43209,
+  "elo_margin_95": 11.3771,
+  "pentanomial": [7, 104, 275, 103, 11],
+  "movetime_ms": 0,
+  "base_ms": 0,
+  "increment_ms": 0,
+  "nodes_per_move": 30000,
+  "time_losses": [0, 0],
+  "average_depth": [14.7479, 14.7371],
+  "average_ms": [84.7101, 84.461],
+  "seconds": 815.55
+}

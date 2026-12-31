@@ -1,0 +1,20 @@
+{
+  "candidate": "AegisRefined",
+  "opponent": "SF19",
+  "wins": 36,
+  "draws": 118,
+  "losses": 46,
+  "score": 0.475,
+  "elo": -17.3863,
+  "elo_margin_95": 28.8283,
+  "pentanomial": [6, 21, 52, 19, 2],
+  "movetime_ms": 40,
+  "moves_per_period": 0,
+  "base_ms": 0,
+  "increment_ms": 0,
+  "nodes_per_move": 0,
+  "time_losses": [0, 0],
+  "average_depth": [13.8741, 15.2375],
+  "average_ms": [40.2878, 40.3425],
+  "seconds": 136.929
+}
