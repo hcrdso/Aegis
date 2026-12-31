@@ -432,7 +432,6 @@ AEGIS_AVX2 float propagate_avx2(const Payload& w, const std::int16_t* us, const 
     for (int i = 0; i < Mixed; ++i) {
         std::int32_t pair;
         std::memcpy(&pair,hidden.data() + i * 2,4);
-        if (!pair) continue;
         const __m256i x = _mm256_set1_epi32(pair);
         const __m256i* row = reinterpret_cast<const __m256i*>(w.second[bucket][i].data());
         for (int k = 0; k < 4; ++k) product[k] = _mm256_add_epi32(product[k],_mm256_madd_epi16(x,_mm256_load_si256(row + k)));
