@@ -32,7 +32,7 @@ struct Player {
 };
 
 class Process {
-    HANDLE process = nullptr, input = nullptr, output = nullptr;
+    HANDLE process = nullptr, input = nullptr, output = nullptr, arrived = nullptr;
     std::string buffer;
 
 public:
@@ -40,10 +40,15 @@ public:
         SECURITY_ATTRIBUTES attributes{sizeof(attributes),nullptr,TRUE};
         HANDLE childIn, childOut;
         static std::mutex lock;
+        static int pipes = 0;
         std::scoped_lock guard(lock);
-        if (!CreatePipe(&childIn,&input,&attributes,0) || !CreatePipe(&output,&childOut,&attributes,1 << 16)) throw std::runtime_error("Could not create pipes");
+        // anonymous pipes cannot wait with a timeout, so the engine writes to a named one
+        const std::string pipe = "\\\\.\\pipe\\arena-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(pipes++);
+        output = CreateNamedPipeA(pipe.c_str(),PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED,PIPE_TYPE_BYTE | PIPE_WAIT,1,1 << 16,1 << 16,0,nullptr);
+        childOut = CreateFileA(pipe.c_str(),GENERIC_WRITE,0,&attributes,OPEN_EXISTING,0,nullptr);
+        arrived = CreateEventA(nullptr,TRUE,FALSE,nullptr);
+        if (output == INVALID_HANDLE_VALUE || childOut == INVALID_HANDLE_VALUE || !arrived || !CreatePipe(&childIn,&input,&attributes,0)) throw std::runtime_error("Could not create pipes");
         SetHandleInformation(input,HANDLE_FLAG_INHERIT,0);
-        SetHandleInformation(output,HANDLE_FLAG_INHERIT,0);
         STARTUPINFOA startup{};
         startup.cb = sizeof(startup);
         startup.dwFlags = STARTF_USESTDHANDLES;
@@ -70,6 +75,7 @@ public:
         CloseHandle(process);
         CloseHandle(input);
         CloseHandle(output);
+        CloseHandle(arrived);
     }
 
     Process(const Process&) = delete;
@@ -91,18 +97,20 @@ public:
                 if (!line.empty() && line.back() == '\r') line.pop_back();
                 return line;
             }
-            DWORD available = 0;
-            if (!PeekNamedPipe(output,nullptr,0,nullptr,&available,nullptr)) throw std::runtime_error("Engine terminated");
-            if (!available) {
-                auto waited = Clock::now() - begin;
-                if (std::chrono::duration_cast<std::chrono::milliseconds>(waited).count() > timeout) throw std::runtime_error("Engine did not answer");
-                if (waited < std::chrono::microseconds(300)) std::this_thread::yield();
-                else Sleep(0), std::this_thread::sleep_for(std::chrono::microseconds(200));
-                continue;
-            }
             char chunk[8192];
-            DWORD size;
-            if (!ReadFile(output,chunk,std::min<DWORD>(available,sizeof(chunk)),&size,nullptr)) throw std::runtime_error("Engine terminated");
+            DWORD size = 0;
+            OVERLAPPED pending{};
+            pending.hEvent = arrived;
+            if (!ReadFile(output,chunk,sizeof(chunk),nullptr,&pending)) {
+                if (GetLastError() != ERROR_IO_PENDING) throw std::runtime_error("Engine terminated");
+                const auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - begin).count();
+                if (WaitForSingleObject(arrived,DWORD(std::max<std::int64_t>(0,timeout - waited))) != WAIT_OBJECT_0) {
+                    CancelIo(output);
+                    GetOverlappedResult(output,&pending,&size,TRUE);
+                    throw std::runtime_error("Engine did not answer");
+                }
+            }
+            if (!GetOverlappedResult(output,&pending,&size,FALSE)) throw std::runtime_error("Engine terminated");
             buffer.append(chunk,size);
         }
     }
