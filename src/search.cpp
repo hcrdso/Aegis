@@ -873,17 +873,16 @@ SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& hi
     int threads = std::max(1, limits.threads);
     memory->prepare(threads);
     table.new_search();
-    std::vector<std::thread> helpers;
     std::vector<RootLine> lines(std::size_t(threads), RootLine{});
     auto work = [&](int i) {
         auto searcher = std::make_unique<Searcher>(table, control, limits, history, i, (*memory)[i]);
         lines[std::size_t(i)] = searcher->iterate(board, moves);
     };
-    for (int i = 1; i < threads; ++i) helpers.emplace_back(work, i);
+    for (int i = 1; i < threads; ++i) (*memory)[i].runner.start([&work, i] { work(i); });
     work(0);
     wait();
     control.stop.store(true, std::memory_order_relaxed);
-    for (auto& helper : helpers) helper.join();
+    for (int i = 1; i < threads; ++i) (*memory)[i].runner.wait();
     RootLine best = lines[0];
     if (limits.multiPV == 1 && threads > 1) {
         int lowest = Infinity;

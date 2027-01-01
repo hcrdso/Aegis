@@ -125,7 +125,7 @@ class App {
     TranspositionTable tt{128};
     SearchMemory memory;
     std::shared_ptr<SearchControl> control;
-    std::thread worker;
+    Runner worker;
     std::mutex resultMutex;
     std::optional<SearchResult> result;
     int bx = 32, by = 104, cell = 72, panelX = 640, panelWidth = 300;
@@ -141,10 +141,8 @@ class App {
     }
 
     void stop_search() {
-        if (worker.joinable()) {
-            control->stop.store(true, std::memory_order_relaxed);
-            worker.join();
-        }
+        if (control) control->stop.store(true, std::memory_order_relaxed);
+        worker.wait();
         { std::scoped_lock lock(resultMutex); result.reset(); }
         thinking = false;
     }
@@ -181,7 +179,6 @@ class App {
 
     void start_search() {
         if (thinking) return;
-        if (worker.joinable()) worker.join();
         thinking = true;
         status = L"Aegis is thinking...";
         control = std::make_shared<SearchControl>();
@@ -195,7 +192,7 @@ class App {
         if (std::count_if(replies.begin(), replies.end(), [&](Move m) { return board.legal(m); }) == 1) limits.depth = 8;
         limits.threads = std::clamp(int(std::thread::hardware_concurrency()) / 2, 1, 8);
         limits.silent = true;
-        worker = std::thread([this, root, history = std::move(history), limits, shared] {
+        worker.start([this, root, history = std::move(history), limits, shared] {
             auto searched = run_search(root, history, limits, tt, *shared, &memory);
             { std::scoped_lock lock(resultMutex); result = std::move(searched); }
             PostMessageW(window, SearchDone, 0, 0);
@@ -220,7 +217,7 @@ class App {
         std::optional<SearchResult> value;
         { std::scoped_lock lock(resultMutex); value = std::move(result); result.reset(); }
         if (!value || !thinking) return;
-        if (worker.joinable()) worker.join();
+        worker.wait();
         thinking = false;
         latest = *value;
         int humanScore = -latest.score;

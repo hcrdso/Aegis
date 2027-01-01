@@ -10,7 +10,6 @@
 #include <filesystem>
 #include <iostream>
 #include <sstream>
-#include <thread>
 
 namespace aegis {
 
@@ -48,16 +47,14 @@ class Engine {
     std::unique_ptr<TranspositionTable> tt = std::make_unique<TranspositionTable>(32);
     SearchMemory memory;
     std::shared_ptr<SearchControl> control;
-    std::thread searchThread;
+    Runner searcher;
     std::string networkError;
     int threads = 1, multiPV = 1, overhead = 20;
     bool waiting = false, ponder = false;
 
     void finish(bool stop) {
-        if (searchThread.joinable()) {
-            if (stop) control->stop.store(true, std::memory_order_relaxed);
-            searchThread.join();
-        }
+        if (stop && control) control->stop.store(true, std::memory_order_relaxed);
+        searcher.wait();
     }
 
     void fail(const std::string& error) { output("info string Error: " + error); }
@@ -226,7 +223,7 @@ class Engine {
         Board root = board;
         auto past = history;
         auto shared = control;
-        searchThread = std::thread([this, root, past = std::move(past), limits, shared] { run_search(root, past, limits, *tt, *shared, &memory); });
+        searcher.start([this, root, past = std::move(past), limits, shared] { run_search(root, past, limits, *tt, *shared, &memory); });
     }
 
 public:

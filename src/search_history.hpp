@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nnue.hpp"
+#include "runner.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -43,6 +44,7 @@ public:
     struct Worker {
         SearchHistory history;
         NeuralEvaluator neural;
+        Runner runner;
     };
 
     void prepare(int threads);
