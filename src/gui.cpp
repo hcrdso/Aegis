@@ -41,12 +41,6 @@ void fill(HDC dc, RECT rect, COLORREF color) {
     DeleteObject(brush);
 }
 
-void frame(HDC dc, RECT rect, COLORREF color) {
-    HBRUSH brush = CreateSolidBrush(color);
-    FrameRect(dc, &rect, brush);
-    DeleteObject(brush);
-}
-
 void rounded(HDC dc, RECT r, COLORREF color, COLORREF stroke, int radius = 4) {
     HBRUSH brush = CreateSolidBrush(color);
     HPEN pen = CreatePen(PS_SOLID, 1, stroke);
@@ -139,10 +133,10 @@ class App {
     static constexpr std::array<int, 7> times = {300, 1000, 2000, 5000, 10000, 30000, 60000};
 
     std::wstring terminal() const {
-        if (!board.has_legal_move()) return board.in_check() ? (board.turn == player ? L"Checkmate · Aegis wins" : L"Checkmate · You win") : L"Draw · Stalemate";
-        if (board.insufficient()) return L"Draw · Insufficient material";
-        if (board.halfmove >= 100) return L"Draw · Fifty-move rule";
-        if (std::count(keys.begin(), keys.end(), board.key) >= 3) return L"Draw · Threefold repetition";
+        if (!board.has_legal_move()) return board.in_check() ? (board.turn == player ? L"Checkmate, Aegis wins" : L"Checkmate, you win") : L"Draw by stalemate";
+        if (board.insufficient()) return L"Draw, not enough pieces to mate";
+        if (board.halfmove >= 100) return L"Draw by the fifty-move rule";
+        if (std::count(keys.begin(), keys.end(), board.key) >= 3) return L"Draw by threefold repetition";
         return {};
     }
 
@@ -196,6 +190,9 @@ class App {
         auto history = keys;
         SearchLimits limits;
         limits.hardMs = times[timeIndex];
+        MoveList replies;
+        board.generate(replies);
+        if (std::count_if(replies.begin(), replies.end(), [&](Move m) { return board.legal(m); }) == 1) limits.depth = 8;
         limits.threads = std::clamp(int(std::thread::hardware_concurrency()) / 2, 1, 8);
         limits.silent = true;
         worker = std::thread([this, root, history = std::move(history), limits, shared] {
