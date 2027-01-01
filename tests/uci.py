@@ -96,6 +96,9 @@ def main() -> int:
         report("pondering waits for ponderhit", not early and engine.ask("ponderhit", until="bestmove")[1])
         engine.send("position startpos", "go ponder wtime 200 btime 200")
         report("pondering stops", engine.ask("stop", until="bestmove")[1])
+        engine.send("position fen 7k/5QQ1/8/8/8/8/8/K7 b - - 0 1", "go infinite")
+        early = engine.wait_for("bestmove", 0.5)[1]
+        report("infinite search waits for stop without legal moves", not early and engine.ask("stop", until="bestmove 0000")[1])
     with Engine(source) as engine:
         engine.send("setoption name Threads value 4", "position startpos", "go infinite")
         started = engine.wait_for("info depth", 10)[1]
@@ -136,11 +139,11 @@ def main() -> int:
             report("finds its network from another folder", any("NNUE" in line for line in engine.ask("eval", until="info string Evaluation")[0]))
         with Engine(source, folder) as engine:
             report("network name relative to the program", not has_error(engine.ask("setoption name EvalFile value aegis.nnue", "isready", until="readyok")[0]))
-        accented = folder / "network \u00e9 \u8c61"
+        accented = folder / "network  \u00e9 \u8c61"
         accented.mkdir()
         shutil.copy(network, accented / "alternate.nnue")
         with Engine(source) as engine:
-            report("network path with accents and symbols", not has_error(engine.ask(f"setoption name EvalFile value {accented / 'alternate.nnue'}", "isready", until="readyok")[0]))
+            report("network path with accents, symbols and double spaces", not has_error(engine.ask(f"setoption name EvalFile value {accented / 'alternate.nnue'}", "isready", until="readyok")[0]))
         alone = folder / source.name
         shutil.copy(source, alone)
         with Engine(alone, folder) as engine:

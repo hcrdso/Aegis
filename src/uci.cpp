@@ -104,7 +104,7 @@ class Engine {
         history = std::move(keys);
     }
 
-    void option(const std::vector<std::string>& tokens) {
+    void option(const std::string& line, const std::vector<std::string>& tokens) {
         if (tokens.size() < 3 || tokens[1] != "name") { fail("Invalid setoption syntax"); return; }
         auto separator = std::find(tokens.begin() + 2, tokens.end(), "value");
         auto index = std::size_t(separator - tokens.begin());
@@ -112,17 +112,22 @@ class Engine {
         // finish search workers before changing shared network state
         finish(true);
         if (name == "clear hash") { tt->clear(); memory.clear(); return; }
-        if (name == "use nnue") {
+        if (name == "use nnue" || name == "ponder") {
             std::string value = index + 1 < tokens.size() ? lowercase(tokens[index + 1]) : "";
             if (value != "true" && value != "false") { fail("Expected true or false"); return; }
+            if (name == "ponder") { ponder = value == "true"; return; }
             set_network_enabled(value == "true");
             tt->clear(); memory.clear();
             return;
         }
-        if (name == "ponder") { ponder = index + 1 < tokens.size() && lowercase(tokens[index + 1]) == "true"; return; }
         if (name == "evalfile") {
-            std::string error;
-            if (index + 1 >= tokens.size() || !load_network(utf8_path(join(tokens, index + 1, tokens.size())), error)) { fail(error.empty() ? "Missing network filename" : error); return; }
+            // taken from the line itself, since a folder name can hold several spaces in a row
+            std::string error, file;
+            if (index + 1 < tokens.size()) {
+                const auto first = line.find_first_not_of(" \t", line.find("value") + 5), last = line.find_last_not_of(" \t\r");
+                file = line.substr(first, last - first + 1);
+            }
+            if (file.empty() || !load_network(utf8_path(file), error)) { fail(error.empty() ? "Missing network filename" : error); return; }
             tt->clear(); memory.clear();
             output("info string Loaded " + network_name());
             return;
@@ -215,10 +220,6 @@ class Engine {
             }
         }
         if (!fixedDepth && !limits.nodes && !limits.hardMs) limits.infinite = true;
-        if (limits.restricted && limits.searchMoves.empty()) {
-            output("bestmove 0000");
-            return;
-        }
         waiting = limits.infinite || limits.ponder;
         control = std::make_shared<SearchControl>();
         control->pondering = limits.ponder;
@@ -244,20 +245,20 @@ public:
             } else if (command == "isready") output("readyok");
             else if (command == "ucinewgame") { finish(true); tt->clear(); memory.clear(); }
             else if (command == "position") position(tokens);
-            else if (command == "setoption") option(tokens);
+            else if (command == "setoption") option(line, tokens);
             else if (command == "go") go(tokens);
             else if (command == "stop") finish(true);
             else if (command == "ponderhit") {
                 if (control) {
-                    control->pondering.store(false, std::memory_order_relaxed);
-                    if (control->ripe.load(std::memory_order_relaxed)) control->stop.store(true, std::memory_order_relaxed);
+                    control->pondering.store(false);
+                    if (control->ripe.load()) control->stop.store(true, std::memory_order_relaxed);
                 }
                 waiting = false;
             }
             else if (command == "quit") { finish(true); return; }
             else if (command == "d") output("Fen: " + board.fen());
             else if (command == "eval") {
-                output("info string Classical: " + std::to_string(evaluate_classic(board)) + " cp");
+                output("info string Classical: " + std::to_string(to_centipawns(evaluate_classic(board))) + " cp");
                 if (network_loaded()) output("info string NNUE: " + std::to_string(to_centipawns(network_evaluate(board))) + " cp (" + network_name() + ")");
                 output("info string Evaluation: " + std::to_string(to_centipawns(evaluate(board))) + " cp");
             }

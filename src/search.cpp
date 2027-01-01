@@ -439,7 +439,7 @@ class Searcher {
         int raw = NoEvaluation, eval = NoEvaluation;
         const int adjustment = correction(b, ply);
         if (node.check) node.staticEval = eval = stack[ply - 2].staticEval;
-        else if (excluded) raw = eval = node.staticEval;
+        else if (excluded) eval = node.staticEval;
         else {
             raw = entry.evaluation != NoEvaluation ? entry.evaluation : static_evaluation(b, ply);
             node.staticEval = eval = std::clamp(raw + adjustment, -WinThreshold + 1, WinThreshold - 1);
@@ -824,8 +824,9 @@ public:
                     const double trend = std::clamp(1.0 + (previousScore - result.score) / 200.0, 0.8, 1.5);
                     const double target = double(limits.softMs) * effort * stability * trend * (1 + 0.65 * instability);
                     if (double(elapsed(control)) >= target || (roots.size() == 1 && depth >= 8)) {
-                        if (!control.pondering.load(std::memory_order_relaxed)) break;
-                        control.ripe.store(true, std::memory_order_relaxed);
+                        // announce it before looking, so a ponderhit in between is not missed
+                        control.ripe.store(true);
+                        if (!control.pondering.load()) break;
                     }
                 }
                 previousScore = result.score;
@@ -856,9 +857,13 @@ SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& hi
         if (limits.restricted && std::find(limits.searchMoves.begin(), limits.searchMoves.end(), m) == limits.searchMoves.end()) continue;
         if (board.legal(m)) moves.push_back(m);
     }
+    auto wait = [&] {
+        while ((limits.infinite || control.pondering.load(std::memory_order_relaxed)) && !control.stop.load(std::memory_order_relaxed)) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    };
     if (moves.empty()) {
         if (!limits.silent) {
             if (!limits.restricted) output(board.in_check() ? "info depth 0 score mate 0" : "info depth 0 score cp 0");
+            wait();
             output("bestmove 0000");
         }
         return {NoMove, board.in_check() ? -MateScore : 0, 0, 0, {}};
@@ -876,7 +881,7 @@ SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& hi
     };
     for (int i = 1; i < threads; ++i) helpers.emplace_back(work, i);
     work(0);
-    while ((limits.infinite || control.pondering.load(std::memory_order_relaxed)) && !control.stop.load(std::memory_order_relaxed)) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    wait();
     control.stop.store(true, std::memory_order_relaxed);
     for (auto& helper : helpers) helper.join();
     RootLine best = lines[0];
