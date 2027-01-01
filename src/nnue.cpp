@@ -136,14 +136,22 @@ constexpr std::array<Bitboard, 64> pawnBand = [] {
     return band;
 }();
 
+constexpr std::array<Bitboard, 64> pawnsBelow = [] {
+    std::array<Bitboard, 64> below{};
+    for (std::size_t s = 0; s < 64; ++s) for (std::size_t t = 0; t < 64; ++t) if (pawnBand[s] >> t & 1) below[t] |= Bitboard(1) << s;
+    return below;
+}();
+
 struct LinkTable {
     static constexpr std::array<int, 5> Stride = {4,10,8,8,10};
-    std::array<std::array<Bitboard, 64>, 10> reach{};
-    std::array<std::array<std::uint16_t, 64>, 10> base{};
-    std::array<std::array<std::uint8_t, 16>, 10> column{};
+    static constexpr std::size_t PawnPair = 12;
+    // rows 10 and 11 are the pairs of pawns on neighbouring files, own and enemy
+    std::array<std::array<Bitboard, 64>, 12> reach{};
+    std::array<std::array<std::uint16_t, 64>, 12> base{};
+    std::array<std::array<std::uint8_t, 16>, 12> column{};
     std::array<std::uint8_t, 16> stride{};
-    std::array<std::array<std::uint8_t, 12>, 2> relative{};
-    std::array<std::array<std::uint16_t, 64>, 64> pairs{};
+    std::array<std::array<std::uint8_t, 16>, 2> relative{};
+    std::array<std::array<Bitboard, 64>, 16> steps{};
 
     static bool linked(int kind, int victim) {
         if (kind == Pawn) return victim == Knight || victim == Rook;
@@ -151,6 +159,12 @@ struct LinkTable {
     }
     void build() {
         for (int c = 0; c < 2; ++c) for (int p = 0; p < 12; ++p) relative[std::size_t(c)][std::size_t(p)] = std::uint8_t(p % 6 + (p / 6 == c ? 0 : 5));
+        relative[White][PawnPair] = relative[Black][PawnPair + 1] = 10;
+        relative[White][PawnPair + 1] = relative[Black][PawnPair] = 11;
+        for (std::size_t s = 0; s < 64; ++s) for (Color c : {White, Black}) {
+            steps[std::size_t(piece(c,Pawn))][s] = tables.pawns[c][s];
+            steps[std::size_t(piece(c,Knight))][s] = tables.knights[s];
+        }
         int total = 0;
         for (int p = 0; p < 10; ++p) {
             const Color side = p < 5 ? White : Black;
@@ -165,14 +179,19 @@ struct LinkTable {
                 total += count(b) * Stride[std::size_t(kind)];
             }
         }
-        for (std::size_t c : {0, 5}) for (std::size_t v : {0, 5}) column[c][v] = std::uint8_t(c / 5 * 2 + v / 5);
-        for (int s = 0; s < 64; ++s) for (Bitboard b = pawnBand[std::size_t(s)]; b; total += 4) pairs[std::size_t(s)][std::size_t(pop_lsb(b))] = std::uint16_t(total);
+        for (std::size_t p : {10, 11}) {
+            stride[p] = 4;
+            reach[p] = pawnBand;
+            for (std::size_t v : {10, 11}) column[p][v] = std::uint8_t((p - 10) * 2 + v - 10);
+        }
+        for (std::size_t s = 0; s < 64; ++s) {
+            base[10][s] = base[11][s] = std::uint16_t(total);
+            total += count(pawnBand[s]) * 4;
+        }
     }
-    template<bool Pawns>
     std::size_t index(unsigned piece, unsigned from, unsigned victim, unsigned to, bool same) const {
-        const unsigned swap = 0u - unsigned((Pawns || same) & (from > to)), both = (piece ^ victim) & swap, squares = (from ^ to) & swap;
+        const unsigned swap = 0u - unsigned(same & (from > to)), both = (piece ^ victim) & swap, squares = (from ^ to) & swap;
         piece ^= both; victim ^= both; from ^= squares; to ^= squares;
-        if constexpr (Pawns) return std::size_t(pairs[from][to]) + column[piece][victim];
         return std::size_t(base[piece][from]) + unsigned(count(reach[piece][from] & (bit(int(to)) - 1))) * stride[piece] + column[piece][victim];
     }
 };
@@ -278,20 +297,22 @@ Bitboard different_targets(const PieceLinks& a, const PieceLinks& b, Bitboard ch
     return result;
 }
 
+constexpr std::array<std::uint8_t, 16> kindOf = {0,1,2,3,4,5,0,1,2,3,4,5,5,5,5,5};
+
+void collect_links(const std::array<std::uint8_t, 64>& pieces, int s, Bitboard targets, LinkChanges::List& list) {
+    const unsigned piece = pieces[std::size_t(s)], kind = kindOf[piece];
+    while (targets) {
+        const int t = pop_lsb(targets);
+        const unsigned victim = pieces[std::size_t(t)];
+        const bool same = kind == kindOf[victim], pawns = same & (kind == Pawn);
+        const unsigned code = LinkTable::PawnPair;
+        list.links[std::size_t(list.size++)] = {std::uint8_t(pawns ? code + piece / 6 : piece),std::uint8_t(s),std::uint8_t(pawns ? code + victim / 6 : victim),std::uint8_t(t),same};
+    }
+}
+
 void link_changes(const PieceLinks& before, const PieceLinks& after, LinkChanges& changes) {
-    changes.lost.sizes = changes.gained.sizes = {};
-    static constexpr std::array<std::uint8_t, 16> kind = {0,1,2,3,4,5,0,1,2,3,4,5};
+    changes.lost.size = changes.gained.size = 0;
     const Bitboard changed = different_pieces(before,after);
-    auto collect = [](const PieceLinks& links, int s, Bitboard targets, LinkChanges::List& list) {
-        const std::uint8_t piece = links.piece[std::size_t(s)];
-        while (targets) {
-            const int t = pop_lsb(targets);
-            const std::uint8_t victim = links.piece[std::size_t(t)];
-            const bool same = kind[piece] == kind[victim];
-            const std::size_t pawns = same & (kind[piece] == Pawn);
-            list.links[pawns][std::size_t(list.sizes[pawns]++)] = {piece,std::uint8_t(s),victim,std::uint8_t(t),same};
-        }
-    };
     for (Bitboard b = different_targets(before,after,changed); b;) {
         const int s = pop_lsb(b);
         Bitboard old = before.targets[std::size_t(s)], now = after.targets[std::size_t(s)];
@@ -300,15 +321,14 @@ void link_changes(const PieceLinks& before, const PieceLinks& after, LinkChanges
             old &= ~kept;
             now &= ~kept;
         }
-        collect(before,s,old,changes.lost);
-        collect(after,s,now,changes.gained);
+        collect_links(before.piece,s,old,changes.lost);
+        collect_links(after.piece,s,now,changes.gained);
     }
 }
 
-template<bool Pawns>
 const Row<std::int8_t>* link_row(const Payload& w, const LinkChanges::Link& link, Color perspective, int flip) {
     const auto& relative = linkTable.relative[perspective];
-    const Row<std::int8_t>* row = &w.links[linkTable.index<Pawns>(relative[link.piece],unsigned(link.from ^ flip),relative[link.victim],unsigned(link.to ^ flip),link.same)];
+    const Row<std::int8_t>* row = &w.links[linkTable.index(relative[link.piece],unsigned(link.from ^ flip),relative[link.victim],unsigned(link.to ^ flip),link.same)];
     prefetch(row->square.data());
     prefetch(row->values.data());
     prefetch(row->values.data() + 128);
@@ -321,8 +341,7 @@ int square_flip(Color perspective, int config) { return (perspective == Black ? 
 void link_delta(const Payload& w, const LinkChanges& changes, Color perspective, int config, Delta& delta) {
     const int flip = square_flip(perspective,config);
     auto collect = [&](const LinkChanges::List& list, auto& rows, int& size) {
-        for (int i = 0; i < list.sizes[0]; ++i) rows[std::size_t(size++)] = link_row<false>(w,list.links[0][std::size_t(i)],perspective,flip);
-        for (int i = 0; i < list.sizes[1]; ++i) rows[std::size_t(size++)] = link_row<true>(w,list.links[1][std::size_t(i)],perspective,flip);
+        for (int i = 0; i < list.size; ++i) rows[std::size_t(size++)] = link_row(w,list.links[std::size_t(i)],perspective,flip);
     };
     collect(changes.lost,delta.lost,delta.losses);
     collect(changes.gained,delta.gained,delta.gains);
@@ -331,17 +350,11 @@ void link_delta(const Payload& w, const LinkChanges& changes, Color perspective,
 void link_deltas(const Payload& w, const LinkChanges& changes, const std::array<std::uint8_t, 2>& config, std::array<Delta, 2>& deltas) {
     const int white = square_flip(White,config[White]), black = square_flip(Black,config[Black]);
     auto collect = [&](const LinkChanges::List& list, auto& whiteRows, auto& blackRows) {
-        std::size_t size = 0;
-        auto pass = [&]<bool Pawns>() {
-            for (int i = 0; i < list.sizes[Pawns]; ++i, ++size) {
-                const LinkChanges::Link& link = list.links[Pawns][std::size_t(i)];
-                whiteRows[size] = link_row<Pawns>(w,link,White,white);
-                blackRows[size] = link_row<Pawns>(w,link,Black,black);
-            }
-        };
-        pass.template operator()<false>();
-        pass.template operator()<true>();
-        return int(size);
+        for (std::size_t i = 0; i < std::size_t(list.size); ++i) {
+            whiteRows[i] = link_row(w,list.links[i],White,white);
+            blackRows[i] = link_row(w,list.links[i],Black,black);
+        }
+        return list.size;
     };
     deltas[White].losses = deltas[Black].losses = collect(changes.lost,deltas[White].lost,deltas[Black].lost);
     deltas[White].gains = deltas[Black].gains = collect(changes.gained,deltas[White].gained,deltas[Black].gained);
@@ -528,13 +541,58 @@ void piece_links(const Board& board, PieceLinks& links) {
     each(kinds[Queen],major & ~kinds[Queen],[&](int s) { return tables.queen(s,occupied); });
 }
 
-NeuralEvaluator::NeuralEvaluator() : frames(std::make_unique<Frame[]>(MaxPly + 4)), cache(std::make_unique<CacheEntry[]>(2 * 2 * NetworkKingBuckets)), changes(std::make_unique<LinkChanges>()) {}
+namespace {
 
-const PieceLinks& NeuralEvaluator::links(Frame& frame) {
-    if (!frame.linked) piece_links(*frame.board,frame.links);
-    frame.linked = true;
-    return frame.links;
+struct LinkView {
+    const Board& board;
+    Bitboard occupied;
+    std::array<Bitboard, 6> kinds{}, victims{};
+
+    explicit LinkView(const Board& b) : board(b), occupied(b.occupied()) {
+        for (int k = Pawn; k <= Queen; ++k) kinds[std::size_t(k)] = b.both(PieceType(k));
+        const Bitboard minor = kinds[Pawn] | kinds[Knight] | kinds[Bishop] | kinds[Rook], major = minor | kinds[Queen];
+        victims = {kinds[Knight] | kinds[Rook],major,minor,minor,major,0};
+    }
+
+    // Empty squares and kings have no links. Pieces of the same kind see each other, so only the lower square keeps the link.
+    Bitboard targets(int s) const {
+        const std::size_t p = board.squares[std::size_t(s)], k = kindOf[p];
+        const Bitboard seen = victims[k] & ~(kinds[k] & (bit(s) - 1));
+        if (k == King) return 0;
+        if (k >= Bishop) return (k == Bishop ? tables.bishop(s,occupied) : k == Rook ? tables.rook(s,occupied) : tables.queen(s,occupied)) & seen;
+        return (linkTable.steps[p][std::size_t(s)] & seen) | (k == Pawn ? pawnBand[std::size_t(s)] & kinds[Pawn] : 0);
+    }
+
+    Bitboard watchers(int s) const {
+        return (tables.pawns[Black][std::size_t(s)] & board.bb(White,Pawn)) | (tables.pawns[White][std::size_t(s)] & board.bb(Black,Pawn)) |
+               (pawnsBelow[std::size_t(s)] & kinds[Pawn]) | (tables.knights[std::size_t(s)] & kinds[Knight]) |
+               (tables.bishop(s,occupied) & (kinds[Bishop] | kinds[Queen])) | (tables.rook(s,occupied) & (kinds[Rook] | kinds[Queen]));
+    }
+};
+
+// what a move changes: every link of the squares it touched, and the links of the pieces that were looking at them
+void move_links(const Board& before, const Board& after, const PieceChanges& move, LinkChanges& changes) {
+    changes.lost.size = changes.gained.size = 0;
+    const LinkView old(before), now(after);
+    Bitboard changed = 0, watchers = 0;
+    for (int k = 0; k < move.count; ++k) changed |= bit(move.list[std::size_t(k)].square);
+    for (Bitboard b = changed; b;) watchers |= old.watchers(pop_lsb(b));
+    for (Bitboard b = changed; b;) {
+        const int s = pop_lsb(b);
+        collect_links(before.squares,s,old.targets(s),changes.lost);
+        collect_links(after.squares,s,now.targets(s),changes.gained);
+    }
+    for (Bitboard b = watchers & ~changed; b;) {
+        const int s = pop_lsb(b);
+        const Bitboard lost = old.targets(s), gained = now.targets(s), kept = lost & gained & ~changed;
+        collect_links(before.squares,s,lost & ~kept,changes.lost);
+        collect_links(after.squares,s,gained & ~kept,changes.gained);
+    }
 }
+
+}
+
+NeuralEvaluator::NeuralEvaluator() : frames(std::make_unique<Frame[]>(MaxPly + 4)), cache(std::make_unique<CacheEntry[]>(2 * 2 * NetworkKingBuckets)), changes(std::make_unique<LinkChanges>()) {}
 
 void NeuralEvaluator::refresh(Frame& frame, Color perspective) {
     const Board& board = *frame.board;
@@ -563,11 +621,12 @@ void NeuralEvaluator::refresh(Frame& frame, Color perspective) {
             delta.removed[delta.removes++] = &net.weights->feature[feature_index(pop_lsb(removed),p,perspective,config)];
         }
     }
-    link_changes(entry.links,links(frame),*changes);
+    piece_links(board,current);
+    link_changes(entry.links,current,*changes);
     link_delta(*net.weights,*changes,perspective,config,delta);
     flush();
     entry.pieces = board.pieces;
-    entry.links = frame.links;
+    entry.links = current;
     frame.values[perspective] = entry.values;
     frame.computed[perspective] = true;
 }
@@ -581,9 +640,7 @@ void NeuralEvaluator::prepare(int ply) {
     }
     for (int i = std::min(source[White],source[Black]) + 1; i <= ply; ++i) {
         Frame& frame = frames[i];
-        const PieceLinks& previousLinks = links(frames[i - 1]);
-        const PieceLinks& currentLinks = links(frame);
-        link_changes(previousLinks,currentLinks,*changes);
+        move_links(*frames[i - 1].board,*frame.board,frame.changes,*changes);
         std::array<Delta, 2> deltas;
         for (Color c : {White, Black}) if (i > source[c]) {
             const int config = frame.configuration[c];
@@ -620,7 +677,6 @@ void NeuralEvaluator::start(const Board& board) {
 void NeuralEvaluator::push(const Board& child, int ply) {
     Frame& frame = frames[ply];
     frame.board = &child;
-    frame.linked = false;
     frame.changes = child.changes;
     frame.configuration = {configuration(child,White),configuration(child,Black)};
     frame.computed = {};

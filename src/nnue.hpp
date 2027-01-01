@@ -35,18 +35,16 @@ static_assert(alignof(Accumulator) >= 64 && alignof(PieceLinks) >= 32);
 
 struct LinkChanges {
     struct alignas(8) Link { std::uint8_t piece, from, victim, to; bool same; };
-    struct List { std::array<std::array<Link, 256>, 2> links; std::array<int, 2> sizes; };
+    struct List { std::array<Link, 512> links; int size; };
     List lost, gained;
 };
 
 class NeuralEvaluator {
     struct alignas(64) Frame {
         std::array<Accumulator, 2> values;
-        PieceLinks links;
         PieceChanges changes;
         std::array<std::uint8_t, 2> configuration{};
         std::array<bool, 2> computed{};
-        bool linked = false;
         const Board* board = nullptr;
     };
     struct alignas(64) CacheEntry {
@@ -58,9 +56,9 @@ class NeuralEvaluator {
     std::unique_ptr<Frame[]> frames;
     std::unique_ptr<CacheEntry[]> cache;
     std::unique_ptr<LinkChanges> changes;
+    PieceLinks current;
     std::uint64_t generation = 0;
 
-    const PieceLinks& links(Frame& frame);
     void prepare(int ply);
     void refresh(Frame& frame, Color perspective);
 
