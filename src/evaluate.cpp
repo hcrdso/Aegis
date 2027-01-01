@@ -84,12 +84,9 @@ const PawnEntry& pawn_evaluation(const Board& board) {
     return entry;
 }
 
-}
+constexpr int ClassicScale = 280;
 
-int evaluate_classic(const Board& board) {
-    if (board.insufficient()) return 0;
-    int specialized = 0;
-    if (count(board.occupied()) <= 6 && endgame_evaluate(board, specialized)) return specialized;
+int handwritten(const Board& board) {
     const PawnEntry& pawns = pawn_evaluation(board);
     Bitboard occ = board.occupied();
     std::array<Score, 2> side = pawns.score;
@@ -202,14 +199,17 @@ int evaluate_classic(const Board& board) {
         if (((file_of(a) + rank_of(a)) ^ (file_of(b) + rank_of(b))) & 1) score = score * 3 / 5;
     }
     if (board.halfmove > 50) score = score * std::max(0, 100 - board.halfmove) / 50;
-    return std::clamp((board.turn == White ? score : -score) + 13, -20000, 20000);
+    return (board.turn == White ? score : -score) + 13;
 }
 
-int evaluate_base(const Board& board) {
-    int phase = std::min(board.phase(), 24);
-    Score base = material(board);
-    int score = (base.mg * phase + base.eg * (24 - phase)) / 24;
-    return (board.turn == White ? score : -score) + 13;
+}
+
+int evaluate_classic(const Board& board) {
+    if (board.insufficient()) return 0;
+    int specialized = 0;
+    if (count(board.occupied()) <= 6 && endgame_evaluate(board, specialized)) return specialized;
+    // the terms above count in centipawns, while the search works in the units of the network
+    return std::clamp(handwritten(board) * ClassicScale / 100, -8000, 8000);
 }
 
 int evaluate(const Board& board, NeuralEvaluator& neural, int ply, int optimism) {

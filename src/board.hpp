@@ -176,7 +176,6 @@ std::string move_name(Move m);
 std::uint64_t perft(const Board& board, int depth);
 int evaluate(const Board& board);
 int evaluate_classic(const Board& board);
-int evaluate_base(const Board& board);
 void init_endgames();
 bool endgame_evaluate(const Board& board, int& score);
 

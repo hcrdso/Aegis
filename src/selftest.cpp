@@ -134,6 +134,11 @@ bool selftest() {
     check("taking the last pawn is progress", worth("8/8/8/4k3/7p/8/3Q4/4K3 w - - 0 1") < worth("8/8/8/4k3/7Q/8/8/4K3 b - - 0 1"));
     check("the bishop's corner is better", worth("k7/8/1K6/8/8/3B4/8/5N2 w - - 0 1") > worth("7k/8/6K1/8/8/3B4/8/5N2 w - - 0 1"));
     check("stalemate is a draw", worth("k7/2Q5/8/8/8/8/8/4K3 b - - 0 1") == 0);
+    if (network_loaded()) {
+        const Board ahead = position("rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        const int classic = evaluate_classic(ahead), learned = network_evaluate(ahead);
+        check("the handwritten evaluation shares the scale of the network", classic * 2 > learned && classic < learned * 2);
+    }
     int reversible = 0;
     for (int p = 0; p < 12; ++p) if (type_of(p) != Pawn) for (int a = 0; a < 64; ++a) for (int z = a + 1; z < 64; ++z) {
         Bitboard reach = type_of(p) == Knight ? tables.knights[a] : type_of(p) == King ? tables.kings[a]
