@@ -8,14 +8,15 @@ Aegis is a chess engine written in C++20. It evaluates positions with its own NN
 
 Our yardstick is Stockfish 19, and Stockfish 19 is still ahead. Most games between the two end in a draw:
 
-| Version | Time | Games | Wins | Draws | Losses | Elo difference |
-|---|---|---:|---:|---:|---:|---:|
-| 0.6 | 100 ms per move | 400 | 44 | 271 | 85 | −36 ± 17 |
-| 0.5 | 200 ms per move | 400 | 45 | 286 | 69 | −21 ± 15 |
-| 0.5 | 1 s per move | 100 | 7 | 75 | 18 | −38 ± 26 |
-| 0.5 | 40 moves in 10 s | 100 | 6 | 73 | 21 | −53 ± 28 |
+| Time | Games | Wins | Draws | Losses | Elo difference |
+|---|---:|---:|---:|---:|---:|
+| 100 ms per move | 400 | 44 | 271 | 85 | −36 ± 17 |
+| 8 s + 0.08 s per move | 250 | 18 | 200 | 32 | −20 ± 15 |
+| 40 moves in 10 s | 200 | 7 | 164 | 29 | −38 ± 17 |
 
-Against 0.5 itself, 0.6 scored +2 ± 20 in 300 games, so for now they play equally well. Both engines had one thread and 32 MB of hash on a Ryzen 7 5700X, and each opening was played twice with colors reversed. The margins are 95% intervals.
+Those are games of 0.6. It hasn't been tested at one second per move yet, where 0.5 was 38 ± 26 behind in 100 games. Against 0.5 itself, 0.6 scored +2 ± 20 in 300 games, so for now the two play equally well.
+
+Both engines had one thread and 32 MB of hash on a Ryzen 7 5700X, and each opening was played twice with colors reversed. The margins are 95% intervals.
 
 ## Playing
 
