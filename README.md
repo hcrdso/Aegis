@@ -2,7 +2,7 @@
 
 Aegis is a chess engine written in C++20. It evaluates positions with its own NNUE network, speaks UCI, and comes with a small Windows board so you can play against it without installing a chess program.
 
-![The Aegis board after 1. e4 e5 2. Nf3 Nc6](assets/board.png)
+![The Aegis board analysing the position after 1. e4 e5 2. Nf3 Nc6](assets/board.png)
 
 ## How strong is it?
 
@@ -20,7 +20,11 @@ Both engines had one thread and 32 MB of hash on a Ryzen 7 5700X, and each openi
 
 ## Playing
 
-Download the zip from [Releases](https://github.com/hcrdso/Aegis/releases), unpack it and start `aegis-board.exe`. Click a piece, then the square it should go to. The arrow button changes how long Aegis thinks.
+Download the zip from [Releases](https://github.com/hcrdso/Aegis/releases), unpack it and start `aegis-board.exe`. Click a piece, then the square it should go to.
+
+**Level** goes from 1 to 7, and then to full strength. The lower levels look only a few moves ahead and make mistakes on purpose, so they answer right away. At full strength you choose how long Aegis may think.
+
+**Analysis** (or the A key) stops the game and lets you move both sides. The arrow is the move Aegis would play, and the bar next to the board fills with the color that stands better. Press it again to go on playing from there.
 
 To use Aegis in Cute Chess, Arena, Nibbler or another UCI program, add `aegis.exe` as an engine. `aegis.nnue` has to stay in the same folder. Without it the engine still runs, but on a handwritten evaluation that is far weaker.
 
@@ -45,6 +49,7 @@ The engine in Releases is compiled with GCC and a profile of its own benchmark, 
 | Hash | 32 | table size in MB |
 | Threads | 1 | up to 64 |
 | MultiPV | 1 | number of lines to show |
+| Level | 8 | 1 to 7 play weaker on purpose, 8 is full strength |
 | Move Overhead | 20 | milliseconds kept back for a slow interface |
 | Ponder | false | think on the opponent's time |
 | EvalFile | aegis.nnue | network to load |

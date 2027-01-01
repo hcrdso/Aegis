@@ -8,6 +8,8 @@
 #include <iostream>
 #include <sstream>
 #include <syncstream>
+#include <optional>
+#include <random>
 #include <thread>
 #include <utility>
 
@@ -110,6 +112,10 @@ struct RootLine {
     std::vector<Move> pv;
     int selDepth = 0;
 };
+
+// Below full strength every legal move is searched to a small depth, and the scores are blurred before the best one is picked.
+struct LevelSettings { int depth; double blur; };
+constexpr std::array<LevelSettings, MaxLevel - 1> Levels = {{{1, 150}, {2, 110}, {3, 75}, {4, 55}, {5, 34}, {6, 26}, {7, 18}}};
 
 struct Node {
     Board board;
@@ -755,6 +761,20 @@ public:
         for (int i = -8; i < MaxPly + 8; ++i) { sentinel(stack[i]); stack[i].staticEval = Infinity; }
     }
 
+    RootLine blurred(const RootLine& best) const {
+        static thread_local std::mt19937_64 random(std::random_device{}());
+        const double blur = Levels[std::size_t(limits.level - 1)].blur;
+        RootLine choice = best;
+        double highest = -1e9;
+        for (const RootMove& root : roots) {
+            const double luck = std::uniform_real_distribution<double>(1e-9, 1 - 1e-9)(random);
+            // a search cut short has the scores of its last finished depth in previous
+            const double value = std::clamp(to_centipawns(aborted ? root.previous : root.score), -3000, 3000) - blur * std::log(-std::log(luck));
+            if (value > highest) { highest = value; choice = {root.move, root.score, best.depth, root.pv, root.selDepth}; }
+        }
+        return choice;
+    }
+
     RootLine iterate(const Board& board, const std::vector<Move>& moves) {
         for (Move m : moves) roots.push_back({m, -Infinity, -Infinity, 0, {m}});
         stack[0].board = board;
@@ -809,6 +829,10 @@ public:
             result = {roots[0].move, roots[0].score, depth, roots[0].pv, roots[0].selDepth};
             average = depth == 1 ? result.score : (average + result.score) / 2;
             if (!worker) {
+                if (limits.progress) {
+                    flush_nodes();
+                    limits.progress({result.move, result.score, depth, control.nodes.load(std::memory_order_relaxed), result.pv});
+                }
                 if (!limits.silent) {
                     completed.resize(lines);
                     for (int i = 0; i < lines; ++i) {
@@ -838,6 +862,7 @@ public:
             completed[0] = result;
             report(completed);
         }
+        if (limits.level < MaxLevel && result.depth) return blurred(result);
         return result;
     }
 };
@@ -848,8 +873,20 @@ void output(const std::string& line) { std::osyncstream(std::cout) << line << '\
 
 int to_centipawns(int score) { return score * 100 / 390; }
 
-SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& history, const SearchLimits& limits,
-                TranspositionTable& table, SearchControl& control, SearchMemory* memory) {
+SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& history, const SearchLimits& asked,
+                TranspositionTable& shared, SearchControl& control, SearchMemory* memory) {
+    SearchLimits limits = asked;
+    std::optional<TranspositionTable> small;
+    const bool weakened = limits.level < MaxLevel;
+    if (weakened) {
+        // a table of its own, so that what a stronger search found earlier doesn't leak in
+        small.emplace(1);
+        limits.depth = std::min(limits.depth, Levels[std::size_t(limits.level - 1)].depth);
+        limits.threads = 1;
+        limits.multiPV = 256;
+        limits.silent = true;
+    }
+    TranspositionTable& table = small ? *small : shared;
     MoveList generated;
     board.generate(generated);
     std::vector<Move> moves;
@@ -861,7 +898,7 @@ SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& hi
         while ((limits.infinite || control.pondering.load(std::memory_order_relaxed)) && !control.stop.load(std::memory_order_relaxed)) std::this_thread::sleep_for(std::chrono::milliseconds(5));
     };
     if (moves.empty()) {
-        if (!limits.silent) {
+        if (!asked.silent) {
             if (!limits.restricted) output(board.in_check() ? "info depth 0 score mate 0" : "info depth 0 score cp 0");
             wait();
             output("bestmove 0000");
@@ -898,7 +935,7 @@ SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& hi
             else if (votes(line.move) > votes(best.move) || (line.move == best.move && line.depth > best.depth)) best = line;
         }
     }
-    if (!limits.silent && best.move != lines[0].move) {
+    if (!asked.silent && (weakened || best.move != lines[0].move)) {
         std::ostringstream info;
         info << "info depth " << best.depth << " score ";
         if (std::abs(best.score) >= MateThreshold) info << "mate " << (best.score < 0 ? -1 : 1) * ((MateScore - std::abs(best.score) + 1) / 2);
@@ -909,7 +946,7 @@ SearchResult run_search(const Board& board, const std::vector<std::uint64_t>& hi
     }
     std::string response = "bestmove " + move_name(best.move);
     if (best.pv.size() >= 2) response += " ponder " + move_name(best.pv[1]);
-    if (!limits.silent) output(response);
+    if (!asked.silent) output(response);
     return {best.move, best.score, best.depth, control.nodes.load(std::memory_order_relaxed), best.pv};
 }
 

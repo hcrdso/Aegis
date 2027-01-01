@@ -49,7 +49,7 @@ class Engine {
     std::shared_ptr<SearchControl> control;
     Runner searcher;
     std::string networkError;
-    int threads = 1, multiPV = 1, overhead = 20;
+    int threads = 1, multiPV = 1, overhead = 20, level = MaxLevel;
     bool waiting = false, ponder = false;
 
     void finish(bool stop) {
@@ -65,6 +65,7 @@ class Engine {
         output("option name Hash type spin default 32 min 1 max " + std::to_string(MaxHash));
         output("option name Threads type spin default 1 min 1 max 64");
         output("option name MultiPV type spin default 1 min 1 max " + std::to_string(MaxLines));
+        output("option name Level type spin default " + std::to_string(MaxLevel) + " min 1 max " + std::to_string(MaxLevel));
         output("option name Move Overhead type spin default 20 min 0 max 5000");
         output("option name Ponder type check default false");
         output("option name Use NNUE type check default true");
@@ -137,6 +138,7 @@ class Engine {
             catch (const std::bad_alloc&) { tt = std::make_unique<TranspositionTable>(32); fail("Could not allocate the hash table, using 32 MB"); }
         } else if (name == "threads" && value >= 1 && value <= 64) threads = value;
         else if (name == "multipv" && value >= 1 && value <= MaxLines) multiPV = value;
+        else if (name == "level" && value >= 1 && value <= MaxLevel) level = value;
         else if (name == "move overhead" && value >= 0 && value <= 5000) overhead = value;
         else if (name == "nnue mix" && value >= 0 && value <= 100) { set_network_mix(value); tt->clear(); memory.clear(); }
         else {
@@ -159,6 +161,7 @@ class Engine {
         SearchLimits limits;
         limits.threads = threads;
         limits.multiPV = multiPV;
+        limits.level = level;
         std::int64_t whiteTime = -1, blackTime = -1, whiteInc = 0, blackInc = 0, movesToGo = 0, moveTime = -1;
         bool fixedDepth = false;
         for (std::size_t i = 1; i < tokens.size(); ++i) {

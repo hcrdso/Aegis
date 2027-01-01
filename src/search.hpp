@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -47,6 +48,16 @@ public:
     int hashfull() const;
 };
 
+struct SearchResult {
+    Move move = NoMove;
+    int score = 0;
+    int depth = 0;
+    std::uint64_t nodes = 0;
+    std::vector<Move> pv;
+};
+
+constexpr int MaxLevel = 8;
+
 struct SearchLimits {
     int depth = MaxPly - 2;
     std::int64_t softMs = 0, hardMs = 0;
@@ -57,15 +68,9 @@ struct SearchLimits {
     bool ponder = false;
     bool restricted = false;
     bool silent = false;
+    int level = MaxLevel;
     std::vector<Move> searchMoves;
-};
-
-struct SearchResult {
-    Move move = NoMove;
-    int score = 0;
-    int depth = 0;
-    std::uint64_t nodes = 0;
-    std::vector<Move> pv;
+    std::function<void(const SearchResult&)> progress; // called after every finished depth
 };
 
 struct SearchControl {

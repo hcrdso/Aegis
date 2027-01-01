@@ -124,6 +124,15 @@ def main() -> int:
         nodes = [int(line.split(" nodes ")[1].split()[0]) for line in lines if " nodes " in line]
         report("last line counts every node", bool(nodes) and nodes[-1] >= 400000)
     with Engine(source) as engine:
+        engine.send("setoption name Level value 1", "position startpos")
+        answers = [engine.ask("go movetime 2000", until="bestmove") for _ in range(20)]
+        moves = {lines[-1].split()[1] for lines, _ in answers}
+        legal = {file + "2" + file + rank for file in "abcdefgh" for rank in "34"} | {"b1a3", "b1c3", "g1f3", "g1h3"}
+        report("the lowest level varies its moves", all(finished for _, finished in answers) and len(moves) > 2 and moves <= legal
+               and all("info depth 1 " in lines[-2] for lines, _ in answers))
+        lines, _ = engine.ask("setoption name Level value 8", "go depth 9", until="bestmove")
+        report("full strength comes back after a lower level", not has_error(lines) and lines[-2].startswith("info depth 9 "))
+    with Engine(source) as engine:
         lines, finished = engine.ask("setoption name MultiPV value 3", "position startpos", "go nodes 6000", until="bestmove")
         last = [line.split() for line in lines if line.startswith("info depth ")][-3:]
         report("interrupted analysis keeps a complete set of lines",
